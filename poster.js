@@ -18,5 +18,7 @@
   document.body.dataset.pst=k;['--p1','--p2','--h1','--h2','--h3','--pa'].forEach((n,i)=>s.setProperty(n,c[i]));
   document.querySelector('meta[name=theme-color]')?.setAttribute('content',c[0]);
   $('pstT').textContent=R(W);pick.querySelectorAll('.say').forEach((e,i)=>e.textContent=R(B[i]))};
- const on=()=>{w.hidden=pick.hidden;if(!pick.hidden)paint()};
- paint();w.hidden=pick.hidden;let was=pick.hidden;new MutationObserver(()=>{if(was!==pick.hidden){was=pick.hidden;on()}}).observe(pick,{attributes:true,attributeFilter:['hidden']})})();
+ /* 안쪽 화면: 같은 배경을 아이별 색으로 */
+ const PC={dog:'sky',cat:'pink'},on=()=>{document.body.classList.toggle('in',pick.hidden);if(!pick.hidden)return paint();const c=T[PC[document.body.dataset.pet]];if(!c)return;at=0;['--p1','--p2','--h1','--h2','--h3','--pa'].forEach((n,i)=>document.body.style.setProperty(n,c[i]));document.querySelector('meta[name=theme-color]')?.setAttribute('content',c[0])};
+ const _en=enter;enter=function(p){_en(p);on()};
+ paint();let was=pick.hidden;new MutationObserver(()=>{if(was!==pick.hidden){was=pick.hidden;on()}}).observe(pick,{attributes:true,attributeFilter:['hidden']})})();

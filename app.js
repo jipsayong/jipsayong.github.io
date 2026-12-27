@@ -28,7 +28,9 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 
 /* ---------- 화면 ---------- */
 function show(id){for(const s of document.querySelectorAll('.scr'))s.hidden=s.id!==id;scrollTo(0,0)}
-function start(){if(pet==='bird'){pet=null;LS.set('pet',null)}for(const p of ['cat','dog'])$('pick_'+p).innerHTML=PIC(p,PETS[p].greet);show('pick')} // 열 때마다 포스터 첫 화면부터 (저장된 아이 정보는 그대로, 고르면 이어서 사용)
+function start(){if(pet==='bird'){pet=null;LS.set('pet',null)}for(const p of ['cat','dog'])$('pick_'+p).innerHTML=PIC(p,PETS[p].greet);
+ const alone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true; // 웹은 늘 포스터 첫 화면부터, 설치한 앱은 고른 아이 화면으로 바로
+ if(alone&&pet&&PETS[pet])enter(pet);else show('pick')}
 function enter(p){pet=p;LS.set('pet',p);document.body.dataset.pet=p;
  $('bigChar').innerHTML=PIC(p,SET().listen);hello();$('result').hidden=true;$('tipbox').hidden=true;renderDiary();renderToday();renderLog();renderTrait();show('main');loadModel();
  if(!prof().name&&!LS.get('profskip_'+PID(),0))setTimeout(openProf,300)}
