@@ -5,17 +5,18 @@
   white:['#ffffff','#fffaf6','#fbe4ea','#fdf0dc','#e6eefa','#7a5646'],mint:['#cdf3e1','#f1fdf7','#a2ddc2','#d4edb0','#b9e2ee','#1f7a56'],lavender:['#e2d7fb','#f8f4ff','#c9b7f2','#f6c9dd','#bfd3fa','#6f50b8'],lemon:['#fff0bd','#fffbea','#fbd98a','#fbc8a8','#cfe8b8','#9a5a0c'],
   peach:['#ffe0c7','#fff6ec','#ffc7a1','#ffe1a6','#f9c7d3','#b04f18'],aqua:['#c3f2ef','#effcfb','#94dcd8','#bfe6fb','#fbe9b6','#0f746d'],night:['#cbcdf6','#f4f0ff','#b4b3ec','#cbc5f5','#f3cbe3','#574cad']};
  const M={hello:{c:["sky", "lemon", "white", "mint"],d:'·',m:["sunny", "hop", "skip"],t:["야옹에도 뜻이 있다냥", "멍멍, 접수했개!", "눈빛만 봐도 안다냥", "오늘도 반갑개!", "집사야, 나 왔다냥"],s:[["안녕하개!", "반갑개", "쓰다듬개"],["왔냥?", "안냥!", "집사 왔냥"]]},
-  meal:{c:["peach", "lemon"],d:'🦴🐟',m:["snack", "hop"],t:["밥심으로 산다냥", "간식은 사랑이개", "한 입만 더 주개", "사료 말고 츄르냥"],s:[["밥 주개", "냠냠하개", "한 그릇 더!"],["생선 먹자냥", "배고프냥", "츄르 내놔냥"]]},
-  play:{c:["mint", "sky"],d:'⭐',m:["hop", "skip", "party"],t:["산책은 못 참개!", "공 던지면 달리개", "사냥 본능 발동이냥", "5분만 더 놀자냥"],s:[["던지개!", "나가개", "공이개!"],["잡았다냥!", "놀자냥", "폴짝!"]]},
-  sleep:{c:["night", "lavender"],d:'★',m:["cloud", "star"],t:["꿈에서도 간식이냥", "쉿, 충전 중이개", "낮잠도 실력이다냥", "5분만 더 자개"],s:[["쿨쿨…", "자개", "코~"],["잘래냥", "골골…", "새근새근"]]},
-  cool:{c:["aqua", "sky"],d:'●',m:["splash", "drive"],t:["지금은 휴가 중이개", "선글라스 어떠냥?", "물놀이 준비 됐개", "쿨한 게 매력이냥"],s:[["풍덩!", "시원하개", "튜브 최고개"],["멋지냥?", "쿨~하냥", "눈부시냥"]]},
-  party:{c:["pink", "lemon"],d:'·',m:["party", "hop"],t:["오늘은 내가 주인공이개", "축하한다냥!", "매일이 생일이개", "파티는 못 참냥"],s:[["축하하개!", "신나개!", "케이크 주개"],["뿌우~", "축하한냥", "선물 내놔냥"]]},
+  meal:{c:["peach", "lemon"],d:'🦴🐟',m:["snack", "hop"],t:["밥심으로 산다냥", "밥그릇은 사랑이개", "한 입만 더 주개", "오늘 메뉴는 뭐냥?"],s:[["밥 주개", "냠냠하개", "한 그릇 더!"],["배고프냥", "밥 달라냥", "맛있겠냥"]]},
+  play:{c:["mint", "sky"],d:'⭐',m:["hop", "skip", "party"],t:["공놀이는 못 참개!", "공 던지면 달리개", "사냥 본능 발동이냥", "5분만 더 놀자냥"],s:[["던지개!", "신나개!", "공이개!"],["잡았다냥!", "놀자냥", "폴짝!"]]},
+  sleep:{c:["night", "lavender"],d:'★',m:["cloud", "star"],t:["꿈에서도 간식이냥", "쉿, 충전 중이개", "낮잠도 실력이다냥", "5분만 더 자개"],s:[["쿨쿨…", "자개", "코~"],["하암~", "졸리냥", "새근새근"]]},
+  love:{c:["pink", "peach"],d:'♥',m:["heart", "sunny"],t:["집사가 제일 좋개", "너만 보면 골골댄다냥", "배 만져도 되개", "오늘도 반했다냥"],s:[["사랑하개", "배 긁어주개", "뽀뽀하개"],["좋아한다냥", "심쿵!", "내 거냥"]]},
+  spa:{c:["aqua", "sky"],d:'●',m:["splash", "sunny"],t:["뽀송해질 준비 됐개", "빗질은 예술이다냥", "거품 목욕 시간이개", "오늘도 꽃단장이냥"],s:[["보글보글", "시원하개", "거품이개!"],["거기거기!", "시원하냥", "예뻐졌냥?"]]},
+  dance:{c:["lavender", "pink"],d:'♪',m:["party", "skip"],t:["엉덩이가 들썩이개", "흥은 못 숨긴다냥", "몸이 먼저 흔들리개", "골골송 신곡 나왔다냥"],s:[["둠칫!", "흔들개", "부르르!"],["랄라냥", "골골골~", "박자 타냥"]]},
+  treat:{c:["lemon", "mint"],d:'✨',m:["snack", "skip"],t:["내 보물은 뼈다귀개", "캣닙 인형은 내 거냥", "이건 절대 못 주개", "세상 다 가졌다냥"],s:[["냠냠", "최고개!", "내 거개"],["행복하냥", "안 준다냥", "킁킁 좋냥"]]},
+  detect:{c:["mint", "lemon"],d:'🐾',m:["sneak", "march"],t:["간식 도둑을 찾는다냥", "범인은 집사였개", "킁킁, 냄새가 나개", "츄르는 어디로 갔냥"],s:[["수상하개", "여기개!", "찾았개!"],["범인은 너냥", "흠… 수상하냥", "딱 걸렸냥"]]},
+  walk:{c:["sky", "mint"],d:'🍃',m:["drive", "sunny"],t:["산책은 못 참개!", "여행 가방 쌌다냥", "어디든 따라가개", "훌쩍 떠나 볼까냥"],s:[["나가개!", "목줄 챙겼개", "출발하개"],["여행 간다냥", "따라오라냥", "다녀온다냥"]]},
+  party:{c:["pink", "lemon"],d:'·',m:["party", "hop"],t:["오늘은 내가 주인공이개", "축하한다냥!", "매일이 생일이개", "파티는 못 참냥"],s:[["축하하개!", "신나개!", "케이크 주개"],["생일이냥?", "축하한냥", "선물 내놔냥"]]},
   boss:{c:["white", "lavender"],d:'👑',m:["march", "sneak"],t:["집사, 결재 올리개", "이 집의 왕은 나냥", "사장님 출근이개", "무릎을 내놓으라냥"],s:[["회의 시작하개", "간식 결재!", "대표님이개"],["고개를 들라냥", "짐이 왔다냥", "충성하라냥"]]},
-  detect:{c:["mint", "lemon"],d:'🐾',m:["sneak", "march"],t:["간식 도둑을 찾는다냥", "범인은 집사였개", "킁킁, 냄새가 나개", "츄르는 어디로 갔냥"],s:[["수상하개", "킁킁", "찾았개!"],["범인은 너냥", "흠… 수상하냥", "딱 걸렸냥"]]},
-  dance:{c:["lavender", "pink"],d:'♪',m:["party", "skip"],t:["엉덩이가 들썩이개", "흥은 못 숨긴다냥", "꼬리로 박자 맞추개", "리듬 타러 왔다냥"],s:[["둠칫!", "흔들개", "신나개"],["둠칫둠칫", "랄라냥", "박자 타냥"]]},
-  love:{c:["pink", "peach"],d:'♥',m:["heart", "sunny"],t:["집사가 제일 좋개", "너만 보면 골골댄다냥", "사랑은 꼬리로 말하개", "오늘도 반했다냥"],s:[["사랑하개", "하트 받개", "뽀뽀하개"],["좋아한다냥", "심쿵!", "내 거냥"]]},
-  travel:{c:["sky", "mint"],d:'🍃',m:["drive", "sunny"],t:["창문 좀 내려주개", "여행 가방 쌌다냥", "어디든 따라가개", "훌쩍 떠나 볼까냥"],s:[["바람 좋개!", "출발하개", "드라이브~"],["여행 간다냥", "따라오라냥", "다녀온다냥"]]},
-  selfie:{c:["lemon", "lavender"],d:'✨',m:["skip", "sunny"],t:["인생샷 건졌개", "얼굴이 열일한다냥", "하나, 둘, 찰칵이개", "왼쪽이 더 예쁘냥"],s:[["찰칵!", "김치하개", "잘 나왔개"],["예쁘냥?", "보정 금지냥", "찍어라냥"]]}},PS=['dog','cat'];
+  cool:{c:["sky", "lemon"],d:'⭐',m:["drive", "splash"],t:["오늘 좀 멋지개", "선글라스 어떠냥?", "지금은 휴가 중이개", "쿨한 게 매력이냥"],s:[["눈부시개", "멋지개!", "휴가개!"],["멋지냥?", "쿨~하냥", "눈부시냥"]]}},PS=['dog','cat'];
  const F=['#ff9fb8','#ffd37a','#8fd8c0','#9cc4f5','#c9b1f3'],w=document.createElement('div');w.id='pst';w.setAttribute('aria-hidden','true');
  let fl='';for(let r=0;r<2;r++)for(let i=0;i<13;i++){const x=i*34-6+r*16,y=10+r*17+Math.sin((i+r*.5)/12*3.14)*26;fl+=`<path d="M${x} ${y}h24l-12 23z" fill="${F[(i+r*2)%5]}" opacity=".9"/>`}
  const cf='<div class="dc"></div><u class="mn"></u>';
@@ -36,7 +37,7 @@
   document.querySelector('meta[name=theme-color]')?.setAttribute('content',c[0]);deco(m.d);
   const lt=G('pst_t',''),tt=m.t.filter(x=>x!==lt),t=R(tt);S('pst_t',t);$('pstT').textContent=t;fit();document.fonts?.ready.then(fit);
   pick.querySelectorAll('.say').forEach((e,i)=>e.textContent=R(m.s[i]));
-  pick.querySelectorAll('.pch').forEach((e,i)=>{const u=k==='hello'?`img/poster_${PS[i]}.webp`:`img/mood/${k}_${PS[i]}.webp`,n=new Image;e.dataset.u=u;n.onload=()=>{if(e.dataset.u!==u)return;e.src=u;e.classList.remove('pp');void e.offsetWidth;e.classList.add('pp')};n.src=u});
+  pick.querySelectorAll('.pch').forEach((e,i)=>{const u=k==='hello'?`img/poster_${PS[i]}.webp`:`img/mood/${k}_${PS[i]}.webp?v=2`,n=new Image;e.dataset.u=u;n.onload=()=>{if(e.dataset.u!==u)return;e.src=u;e.classList.remove('pp');void e.offsetWidth;e.classList.add('pp')};n.src=u});
   window.BGM?.mood(m.m)};
  $('dice')?.addEventListener('click',()=>paint(1));$('pstT').addEventListener('click',()=>paint(1));addEventListener('resize',fit);window.PST=k=>paint(1,k);
  /* 안쪽 화면: 같은 배경을 아이별 색으로 */
