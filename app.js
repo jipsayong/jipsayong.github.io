@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id);
 const LS={get:(k,d)=>{try{const v=localStorage.getItem('jipsa_'+k);return v==null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>{try{localStorage.setItem('jipsa_'+k,JSON.stringify(v))}catch(e){if(!window.__q){window.__q=1;alert('저장 공간이 부족해요. 백업 후 오래된 기록을 지워 주세요.')}}}};
 const STATES=['hungry','play','annoyed','sleepy','happy','lonely'];
-const NAME={hungry:'배고픔',play:'놀고 싶음',annoyed:'귀찮음',sleepy:'졸림',happy:'기분 좋음',lonely:'외로움·불안',unknown:'잘 모름'};
+const NAME={hungry:'배고픔',play:'놀고 싶음',annoyed:'예민·경계',sleepy:'졸림',happy:'기분 좋음',lonely:'외로움·불안',unknown:'잘 모름'};
 const MOOD={hungry:['보챔','활발'],play:['신남','활발'],annoyed:['언짢음','예민'],sleepy:['편안','나른'],happy:['좋음','편안'],lonely:['불안','예민'],unknown:['?','?']};
 const C={dog:69,bark:70,yip:71,howl:72,bowwow:73,growl:74,whimper:75,cat:76,purr:77,meow:78,hiss:79,caterwaul:80,bird:106,birdvoc:107,chirp:108,squawk:109,speech:0};
 const KR={bark:'멍멍',yip:'깽깽',howl:'우우~',bowwow:'멍멍',growl:'으르렁',whimper:'낑낑',purr:'그르릉',meow:'야옹',hiss:'하악',caterwaul:'우앵~',birdvoc:'재잘재잘',chirp:'짹짹',squawk:'꽥!',speech:'말소리'};
@@ -86,13 +86,14 @@ async function analyzeBlob(blob){
  const frames=[];
  for(let s=0;s+15600<=x.length;s+=8000){const seg=x.subarray(s,s+15600);let e=0;for(let i=0;i<seg.length;i+=4)e+=seg[i]*seg[i];
   const t=tf.tensor1d(seg),o=model.predict(t),p=await o.data();t.dispose();o.dispose();frames.push({p:Array.from(p),rms:Math.sqrt(e/(seg.length/4)),seg})}
- const r=decide(frames);r.when=Date.now();r.pet=pet;last=r;showResult(r);addLog(r)}
+ frames.x=x;const r=decide(frames);r.when=Date.now();r.pet=pet;last=r;showResult(r);addLog(r)}
 function pitch(seg){const N=2048,o=Math.floor((seg.length-N)/2);let best=0,bl=0;for(let l=8;l<=80;l++){let c=0;for(let i=0;i<N;i+=2)c+=seg[o+i]*seg[o+i+l];if(c>best){best=c;bl=l}}return bl?16000/bl:0}
 const PK={cat:['cat',...MINE.cat],dog:['dog',...MINE.dog],bird:['bird',...MINE.bird]};
 function decide(frames){
  const mx=a=>a.length?Math.max(...a):0,avg=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:0,of=keys=>frames.map(f=>Math.max(...keys.map(k=>f.p[C[k]])));
  const petS=of(PK[pet]),S={};for(const k of Object.keys(KR))S[k]=mx(frames.map(f=>f.p[C[k]]));
  const act=frames.filter((f,i)=>petS[i]>.2),events=countEvents(petS),loud=avg(act.map(f=>f.rms)),hz=avg(act.map(f=>pitch(f.seg)).filter(v=>v>0)),dur=act.length*.5;
+ const A=acou(frames.x,s=>{const i=Math.min(frames.length-1,Math.max(0,Math.round((s-.49)*2)));return Math.max(petS[i]||0,petS[i-1]||0,petS[i+1]||0)>.12}),short=A.n&&A.len<=.75,long=A.max>1.3,rise=A.slope>.08,fall=A.slope<-.08,rough=A.n?Math.max(0,Math.min(1,(.85-A.ton)/.45)):0;
  const sounds=Object.entries(S).filter(([k,v])=>v>.15&&MINE[pet].includes(k)).sort((a,b)=>b[1]-a[1]).map(([k])=>KR[k]).filter((v,i,a)=>a.indexOf(v)===i);
  const why=[];
  if(mx(petS)<.15){let o='';for(const q of ['cat','dog'])if(q!==pet&&mx(of(PK[q]))>.3)o=q;
@@ -102,47 +103,50 @@ function decide(frames){
  if(since!=null)why.push('마지막 밥 '+(since<1?Math.round(since*60)+'분':Math.round(since)+'시간')+' 전');
  const sPlay=(()=>{const t=Math.max(lastOf('play'),lastOf('walk'),lastOf('out'));return t?(Date.now()-t)/3600000:null})(),sSnack=lastOf('snack')?(Date.now()-lastOf('snack'))/3600000:null;
  const playF=sPlay==null?.5:Math.min(1,sPlay/6),fedRecent=(since!=null&&since<1.5)||(sSnack!=null&&sSnack<1)?.5:1;
- const rep=Math.min(1,events/4),high=hz>0?Math.min(1,Math.max(0,(hz-350)/700)):.4,soft=loud<.02?1:loud<.05?.5:0,sc={};
- if(pet==='cat'){const m=S.meow;
-  sc.hungry=m*(.5+.6*mealF)+.25*rep*m;sc.play=m*(.25+.5*high)*(1-.5*night)+.1*rep;sc.lonely=S.caterwaul*1.1+(dur>3&&high<.4?.2:0)*m;
-  sc.annoyed=S.hiss*2.2+S.growl*1.5;sc.happy=S.purr*(1.2-.6*night);sc.sleepy=S.purr*(.4+.8*night)+soft*.25*(m+S.purr)}
- else if(pet==='dog'){const b=Math.max(S.bark,S.bowwow);
-  sc.hungry=b*(.35+.6*mealF)+S.whimper*.4*mealF;sc.play=b*(.2+.5*high)*(1-.4*night)+S.yip*1.1+.15*rep*b;sc.annoyed=S.growl*2.2+(b>.3&&high<.25?.25:0);
-  sc.lonely=S.whimper*1.3+S.howl*1.4;sc.happy=S.yip*.6+b*.25*high;sc.sleepy=soft*.3*(b+S.whimper)+.25*night*S.whimper}
- else{const v=Math.max(S.birdvoc,S.chirp),q=S.squawk,lf=loud>.08?1:loud>.04?.5:0;
-  sc.hungry=v*(.25+.6*mealF)*(.6+.4*rep)+q*.3*mealF;sc.play=S.chirp*(.3+.4*high)*(1-.5*night)+.15*rep*v;sc.happy=S.birdvoc*(.5+.3*(dur>3?1:0))*(1-.5*night)+S.speech*.3;
-  sc.annoyed=q*(.6+lf);sc.lonely=q*.4*rep+v*.25*rep*(1-.5*mealF);sc.sleepy=soft*.4*v+.5*night*v*(1-lf)}
- /* 자료 기반 보정: 소리 길이·반복·높이 */
- const evLen=events?dur/events:dur;
- if(pet==='cat'){const m=S.meow;
-  if(events<=1&&evLen<=1&&m>.3){sc.happy+=.35*m;why.push('짧은 야옹(인사)')}
-  if(events>=3&&evLen<1.2)sc.play+=.25*m;
-  if(evLen>1.6&&m>.3){sc.lonely+=.35*m;why.push('길게 우는 소리')}
-  const hs=act.map(f=>pitch(f.seg)).filter(v=>v>0);if(hs.length>=3&&m>.3){const k=Math.max(1,Math.floor(hs.length/3)),h0=hs.slice(0,k).reduce((s,v)=>s+v,0)/k,h1=hs.slice(-k).reduce((s,v)=>s+v,0)/k;
-   if(h1>h0*1.08){sc.hungry+=.2*m;why.push('끝이 올라가는 야옹(조르기)')}else if(h1<h0*.92){sc.lonely+=.15*m;sc.annoyed+=.1*m}}
-  if(S.purr>.3&&hz>=200&&hz<=320){sc.hungry+=.4*S.purr;why.push('높은 골골(조르기)')}}
- else if(pet==='dog'){const b=Math.max(S.bark,S.bowwow);
-  if(b>.3&&high<.25&&rep>.5){sc.annoyed+=.35*b;why.push('낮고 반복되는 짖음(경계)')}
-  if(b>.3&&high>.6&&evLen<.8)sc.play+=.25*b}
- else{if(soft&&S.squawk<.2)sc.sleepy+=.15}
+ const n=A.n,rep=Math.min(1,Math.max(0,n-1)/4),f=A.f0||hz,sc={},hint=[],wt=[];let clear=0;
+ if(pet==='cat'){const m=Math.max(S.meow,S.caterwaul*.4);
+  /* 어른 고양이의 야옹은 주로 사람에게 하는 부탁 → 요구를 기본으로, 길이·억양·반복·거칠기로 나눔 */
+  sc.hungry=m*(.3+.7*mealF)*(rise?1.25:fall?.8:1)*(1+.25*rep);
+  sc.play=m*(.3+(rep>.4&&short?.3:0)+(rise?.08:0))*(1-.4*night);
+  sc.lonely=S.caterwaul*(long?.95:.35)+m*(.12+(long?.4:0)+(fall?.22:0));
+  sc.annoyed=S.hiss*2.4+S.growl*1.6+m*(.06+rough*.3+(fall?.1:0));
+  sc.happy=m*(short&&n<=2?.42:.08);sc.sleepy=m*(loud<.02?.12:.03);
+  if(S.purr>.25){const beg=S.meow>.25||(f>=200&&f<=520&&A.ton>.75);sc.happy+=S.purr*(beg?.75:1.25-.45*night);sc.sleepy+=S.purr*(.35+.65*night);sc.hungry+=beg?S.purr*(.5+.5*mealF):0;why.push(beg?'울음 섞인 골골(조르기)':'골골(편안함)');if(!beg)clear=1}
+  if(S.hiss>.35||S.growl>.35){clear=1;why.push('하악·으르렁(무서움·화)')}
+  else if(S.caterwaul>.35&&long)wt.push(['길게 뽑는 소리(짝 찾기·답답함)','lonely']);
+  else if(m>.3){if(long)wt.push(['길게 우는 소리','lonely']);else if(n>=3&&short)wt.push(['짧게 여러 번(조르기)','hungry play']);else if(n<=2&&short)wt.push(['짧은 야옹(인사)','happy'])}
+  if(m>.3&&(rise||fall))wt.push(rise?['끝이 올라감(부탁)','hungry play']:['끝이 내려감(불편)','lonely annoyed'])}
+ else if(pet==='dog'){const b=Math.max(S.bark,S.bowwow,S.yip*.8),hi=Math.max(0,Math.min(1,(f-350)/600)),clus=n>=2&&A.gap<.7,ton=1-rough;
+  /* 짖음: 낮고 거칠게 반복 = 경계 / 높고 맑게 몰아서 = 놀이 / 높고 맑게 띄엄띄엄 = 혼자·외로움 */
+  sc.annoyed=b*(.1+.42*rough+.38*(1-hi)*(rep>.2?1:.45))+S.growl*(A.max>1||b<.2?2.1:1.1);
+  sc.play=b*(.18+.3*hi+.2*ton+(clus&&hi>.3?.22:0))*(1-.3*night)+S.yip*.5;
+  sc.lonely=S.howl*1.6+S.whimper*1.2+b*(.06+.28*ton*hi*(clus?.3:1)+(n>=2&&A.gap>=1?.15:0));
+  sc.hungry=b*(.18+.5*mealF)+S.whimper*.4*mealF;sc.happy=b*(.08+.16*hi*ton);sc.sleepy=.25*night*S.whimper+(loud<.02?.1:0)*b;
+  if(S.howl>.4||(S.whimper>.4&&b<.3))clear=1;
+  if(S.growl>.35){if(b<.3)clear=1;why.push(b>.3?'으르렁 섞인 짖음(몸이 굳었으면 경고, 엉덩이 들면 놀이)':'으르렁(경고)')}
+  else if(S.howl>.3)why.push('하울링(부름·외로움)');else if(S.whimper>.35&&b<.4)why.push('낑낑(불안·부탁)');
+  else if(b>.3){if(hi<.3&&rough>.35)wt.push(['낮고 거친 짖음(경계)','annoyed']);else if(hi>.45&&clus)wt.push(['높고 몰아서 짖음(놀이·흥분)','play happy']);else if(n>=2&&A.gap>=1)wt.push(['띄엄띄엄 짖음(심심·외로움)','lonely'])}
+  if(S.growl<.35&&b>.3&&rough>.35&&hi<.45)hint.push('지켜')}
+ else{const v=Math.max(S.birdvoc,S.chirp),q=S.squawk;sc.hungry=v*(.25+.6*mealF);sc.play=S.chirp*.5;sc.happy=S.birdvoc*.6;sc.annoyed=q;sc.lonely=q*.4;sc.sleepy=.4*night*v}
  sc.hungry*=fedRecent;sc.play*=(.6+.6*playF);if(sPlay!=null&&sPlay<1)why.push('방금 놀았어요');
- const feat=featOf(S,hz,loud,events,dur),ex=LS.get('learn_'+PID(),[]),kn=knn(feat,ex);
+ const feat=featOf(S,hz,loud,events,dur,A),ex=LS.get('learn_'+PID(),[]),kn=knn(feat,ex);
  if(kn){const w=Math.min(.85,.35+ex.length*.02);for(const k of STATES)sc[k]=(sc[k]||0)*(1-w)+kn[k]*w*2;why.push('우리 아이 기록 '+ex.length+'개 반영')}
  const tot=STATES.reduce((s,k)=>s+Math.max(0,sc[k]||0),0)||1,p={};for(const k of STATES)p[k]=Math.max(0,sc[k]||0)/tot;
- const st=STATES.reduce((a,k)=>p[k]>p[a]?k:a,STATES[0]);
- if(sounds.length)why.unshift(sounds.slice(0,3).join('·')+(events>1?' '+events+'번':''));if(hz)why.push(hz>700?'높은 소리':hz<400?'낮은 소리':'보통 높이');
- const sos=(S.hiss>.5||S.growl>.5||(S.whimper>.5&&dur>3)||(S.caterwaul>.6&&pet==='cat'))?1:0;
- return {st,p,sounds,why,conf:p[st],feat,sos}}
+ const st=STATES.reduce((a,k)=>p[k]>p[a]?k:a,STATES[0]);for(const [w,k] of wt)if(k.includes(st))why.push(w);
+ if(sounds.length)why.unshift(sounds.slice(0,3).join('·')+(events>1?' '+events+'번':''));if(f&&S.purr<.3)why.push(f>700?'높은 소리':f<400?'낮은 소리':'보통 높이');
+ const sos=(S.hiss>.5||S.growl>.5||(S.whimper>.5&&dur>3)||(pet==='cat'&&S.meow+S.caterwaul>.6&&rough>.6&&long))?1:0;
+ const hit=hint.length&&st==='annoyed'?stList(st).find(([,t])=>hint.some(k=>t.includes(k))):null;
+ return {st,p,base:p,sounds,why,conf:p[st],feat,sos,sos0:sos,clear,...(hit?{pic:hit[0],line:hit[1]}:{})}}
 function countEvents(a){let n=0,on=false;for(const v of a){if(!on&&v>.3){n++;on=true}else if(on&&v<.15)on=false}return n}
-function featOf(S,hz,loud,ev,dur){return [S.meow,S.purr,S.hiss,S.caterwaul,S.bark,S.yip,S.howl,S.growl,S.whimper,S.birdvoc,S.chirp,S.squawk,Math.min(1,hz/1500),Math.min(1,loud*10),Math.min(1,ev/5),Math.min(1,dur/10)]}
-function knn(f,ex){ex=ex.filter(e=>e.f.length===f.length);if(ex.length<3)return null;const d=ex.map(e=>({st:e.st,d:Math.hypot(...f.map((v,i)=>v-e.f[i]))})).sort((a,b)=>a.d-b.d).slice(0,5);
+function featOf(S,hz,loud,ev,dur,A){return [S.meow,S.purr,S.hiss,S.caterwaul,S.bark,S.yip,S.howl,S.growl,S.whimper,S.birdvoc,S.chirp,S.squawk,Math.min(1,hz/1500),Math.min(1,loud*10),Math.min(1,ev/5),Math.min(1,dur/10),...(A?[Math.min(1,A.f0/1200),Math.min(1,A.len/2),Math.max(-.5,Math.min(.5,A.slope)),A.ton*.6]:[])]}
+function knn(f,ex){ex=ex.filter(e=>e.f.length<=f.length);if(ex.length<3)return null;const d=ex.map(e=>({st:e.st,d:Math.hypot(...e.f.map((v,i)=>f[i]-v))*Math.sqrt(f.length/e.f.length)})).sort((a,b)=>a.d-b.d).slice(0,5);
  const o={};for(const k of STATES)o[k]=0;let w=0;for(const e of d){const ww=1/(e.d+.05);o[e.st]+=ww;w+=ww}for(const k of STATES)o[k]/=w;return o}
 
 /* ---------- 결과 ---------- */
 function showResult(r){const box=$('result');box.hidden=false;
  if(r.pic==null){const [i,t]=pick(stList(r.st));r.pic=i;r.line=t}
  $('who').textContent=nick()+'의 마음';$('resChar').innerHTML=PIC(pet,r.pic);$('bubble').textContent=r.line;
- const [m,s]=MOOD[r.st];$('chips').innerHTML=r.st==='unknown'?'':`<span>기분 <b>${m}</b></span><span>상태 <b>${s}</b></span><span>확실도 <b>${(()=>{const n=LS.get('learn_'+PID(),[]).length;return n>=10&&r.conf>=.5?'높음':n>=5||r.conf>=.6?'보통':'낮음'})()}</b></span>`;
+ const [m,s]=MOOD[r.st];$('chips').innerHTML=r.st==='unknown'?'':`<span>기분 <b>${m}</b></span><span>상태 <b>${s}</b></span>${second(r)?`<span>또는 <b>${NAME[second(r)]}</b></span>`:''}<span>확실도 <b>${sure(r,LS.get('learn_'+PID(),[]).length)}</b></span>`;drawCues(r);
  $('why').textContent=r.why.join(' · ');$('sos').hidden=!r.sos;$('teach').hidden=r.st==='unknown';$('teachPick').hidden=true;
  say('다시 들려주기 🎤');document.body.classList.add('hasres');box.classList.remove('pop');void box.offsetWidth;box.classList.add('pop');showTips(r.st);
  setTimeout(()=>box.scrollIntoView({behavior:'smooth',block:'center'}),60)}
@@ -171,7 +175,7 @@ function showTips(st){const p=prof(),n=nick(),out=[];
   ul.append(li)}
  $('tipbox').hidden=!out.length&&!$('recs').innerHTML;$('tipbox').classList.remove('pop');void $('tipbox').offsetWidth;$('tipbox').classList.add('pop')}
 function teach(st){if(!last?.feat)return;const ex=LS.get('learn_'+PID(),[]);ex.push({f:last.feat,st,t:Date.now()});while(ex.length>120)ex.shift();LS.set('learn_'+PID(),ex);
- last.st=st;last.pic=null;last.conf=1;showResult(last);const lg=LS.get('log',[]),it=lg.find(x=>x.when===last.when);if(it){Object.assign(it,{st,pic:last.pic,line:last.line,fixed:1});LS.set('log',lg)}
+ last.st=st;last.pic=null;last.conf=1;last.taught=1;last.p={[st]:1};showResult(last);const lg=LS.get('log',[]),it=lg.find(x=>x.when===last.when);if(it){Object.assign(it,{st,pic:last.pic,line:last.line,fixed:1});LS.set('log',lg)}
  renderLog();renderTrait();$('why').textContent=`알려줘서 고마워용! 다음엔 더 잘 맞힐게용 (${ex.length}개 배움)`}
 
 /* ---------- 우리 아이 성향 (기록·별점으로 파악) ---------- */
