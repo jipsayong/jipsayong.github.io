@@ -1,0 +1,26 @@
+/* 배경음악: 작게 반복 재생 · 화면 분위기에 맞춰 무작위 · ESC 또는 🎵 버튼으로 끄기 · 녹음 중이거나 다른 소리가 나면 자동으로 멈춤 (곡은 직접 만든 것) */
+(()=>{const L={hop:30.4762,sunny:33.1034,skip:29.0909,snack:34.2857,star:31.3044,cloud:32.7273,party:28.2353,march:32.5424,sneak:35.5556,heart:38.4,drive:30.9677,splash:32},VOL=.28;
+ const R=a=>a[Math.floor(Math.random()*a.length)],ls=v=>{try{if(v==null)return localStorage.getItem('bgm_on');localStorage.setItem('bgm_on',v)}catch{}};
+ let want=ls()!=='0',ctx=null,g=null,src=null,name='',at=0,mic=0,seq=0,list=['sunny','hop'],quiet=true,sus=0;
+ const st=document.createElement('style');st.textContent='#funb{position:fixed;right:max(8px,env(safe-area-inset-right));top:max(6px,env(safe-area-inset-top));z-index:6;display:flex;gap:6px}#funb button{width:32px;height:32px;border:0;border-radius:50%;padding:0;background:#ffffffe0;font-size:16px;line-height:32px;box-shadow:0 2px 7px #00000018;cursor:pointer}#funb button:active{transform:scale(.9)}#funb .off{opacity:.65}body.in #dice{display:none}@media(max-height:720px){body.in #funb{top:2px}body.in #funb button{width:26px;height:26px;line-height:26px;font-size:13px}}@media print{#funb{display:none}}';document.head.append(st);
+ const box=document.createElement('div');box.id='funb';box.innerHTML='<button id="dice" type="button" title="다른 화면 보기" aria-label="다른 화면 보기">🎲</button><button id="bgmB" type="button"></button>';document.body.append(box);
+ const B=document.getElementById('bgmB'),paint=()=>{B.textContent=want?'🎵':'🔇';B.className=want?'':'off';B.title=want?'배경음악 끄기 (ESC)':'배경음악 켜기';B.setAttribute('aria-label',B.title)};paint();
+ const busy=()=>mic>0||document.body.classList.contains('rec')||(typeof recBusy!=='undefined'&&recBusy)||(typeof talkCur==='function'&&talkCur());
+ async function start(n){const id=++seq;try{const b=await ctx.decodeAudioData(await(await fetch('bgm/'+n+'.mp3')).arrayBuffer());if(id!==seq||!want)return;
+   const t=ctx.currentTime;if(src){const o=src;o.v.gain.setTargetAtTime(0,t,.25);o.stop(t+1.4)}
+   const s=ctx.createBufferSource(),v=ctx.createGain();s.buffer=b;s.loop=true;s.loopStart=.12;s.loopEnd=.12+L[n];s.v=v;v.gain.value=0;v.gain.setTargetAtTime(1,t,.35);s.connect(v).connect(g);s.start(t,.36);src=s;name=n;at=t}catch(e){}}
+ const next=a=>{const c=a.filter(n=>n!==name);start(R(c.length?c:Object.keys(L).filter(n=>n!==name)))};
+ function tick(){if(!ctx)return;const q=!want||document.hidden||busy();if(q!==quiet){quiet=q;clearTimeout(sus);g.gain.cancelScheduledValues(ctx.currentTime);
+    if(q){g.gain.setTargetAtTime(0,ctx.currentTime,.04);sus=setTimeout(()=>ctx.suspend(),220)}else{ctx.resume();g.gain.setTargetAtTime(VOL,ctx.currentTime,.5)}}
+  if(!q&&ctx.state==='running'){if(!src&&!seq)next(list);else if(src&&ctx.currentTime-at>L[name]*2)at=1e9,next(Math.random()<.5?list:Object.keys(L))}}
+ function wake(){if(!want)return;if(!ctx){ctx=new(window.AudioContext||webkitAudioContext)();g=ctx.createGain();g.gain.value=0;g.connect(ctx.destination)}if(ctx.state!=='running'&&!document.hidden&&!busy())ctx.resume();tick()}
+ const off=()=>{want=false;ls('0');paint();tick()},on=()=>{want=true;ls('1');paint();wake()};
+ B.onclick=()=>want&&ctx&&ctx.state==='running'?off():want&&!ctx?on():want?off():on();
+ for(const e of['pointerup','touchend','keydown'])addEventListener(e,v=>{if(v.key==='Escape'||v.target?.closest?.('#bgmB'))return;wake()},{passive:true});
+ addEventListener('keydown',e=>{if(e.key==='Escape'&&want)off()});document.addEventListener('visibilitychange',tick);setInterval(tick,250);
+ /* 마이크를 켜기 직전에 음악을 끄고, 마이크가 꺼지면 다시 켬 (녹음에 섞이지 않게) */
+ const M=navigator.mediaDevices;if(M?.getUserMedia){const gum=M.getUserMedia.bind(M);M.getUserMedia=async c=>{mic++;tick();if(ctx)await new Promise(r=>setTimeout(r,260));
+   try{const s=await gum(c),w=setInterval(()=>{if(s.getTracks().every(t=>t.readyState==='ended')){clearInterval(w);mic--}},300);return s}catch(e){mic--;throw e}}}
+ window.BGM={mood(a){list=a;if(ctx&&want){seq++;next(a)}},get state(){return{want,name,quiet,ctx:ctx?.state,vol:g?.gain.value}}};
+ try{wake()}catch{}
+})();
