@@ -107,10 +107,10 @@ function decide(frames){
  const n=A.n,rep=Math.min(1,Math.max(0,n-1)/4),f=A.f0||hz,sc={},hint=[],wt=[];let clear=0;
  if(pet==='cat'){const m=Math.max(S.meow,S.caterwaul*.4);
   /* 어른 고양이의 야옹은 주로 사람에게 하는 부탁 → 요구를 기본으로, 길이·억양·반복·거칠기로 나눔 */
-  sc.hungry=m*(.3+.7*mealF)*(rise?1.25:fall?.8:1)*(1+.25*rep);
-  sc.play=m*(.3+(rep>.4&&short?.3:0)+(rise?.08:0))*(1-.4*night);
+  sc.hungry=m*(.3+.7*mealF)*(rise?1.3:fall?.45:1)*(1+.25*rep);
+  sc.play=m*(.3+(rep>.4&&short?.3:0)+(rise?.08:0))*(1-.4*night)*(fall?.5:1);
   sc.lonely=S.caterwaul*(long?.95:.35)+m*(.12+(long?.4:0)+(fall?.22:0));
-  sc.annoyed=S.hiss*2.4+S.growl*1.6+m*(.06+rough*.3+(fall?.1:0));
+  sc.annoyed=S.hiss*2.4+S.growl*1.6+m*(.06+rough*.3+(fall?.38:0));
   sc.happy=m*(short&&n<=2?.42:.08);sc.sleepy=m*(loud<.02?.12:.03);
   if(S.purr>.25){const beg=S.meow>.25||(f>=200&&f<=520&&A.ton>.75);sc.happy+=S.purr*(beg?.75:1.25-.45*night);sc.sleepy+=S.purr*(.35+.65*night);sc.hungry+=beg?S.purr*(.5+.5*mealF):0;why.push(beg?'울음 섞인 골골(조르기)':'골골(편안함)');if(!beg)clear=1}
   if(S.hiss>.35||S.growl>.35){clear=1;why.push('하악·으르렁(무서움·화)')}
@@ -119,12 +119,12 @@ function decide(frames){
   if(m>.3&&(rise||fall))wt.push(rise?['끝이 올라감(부탁)','hungry play']:['끝이 내려감(불편)','lonely annoyed'])}
  else if(pet==='dog'){const b=Math.max(S.bark,S.bowwow,S.yip*.8),hi=Math.max(0,Math.min(1,(f-350)/600)),clus=n>=2&&A.gap<.7,ton=1-rough;
   /* 짖음: 낮고 거칠게 반복 = 경계 / 높고 맑게 몰아서 = 놀이 / 높고 맑게 띄엄띄엄 = 혼자·외로움 */
-  sc.annoyed=b*(.1+.42*rough+.38*(1-hi)*(rep>.2?1:.45))+S.growl*(A.max>1||b<.2?2.1:1.1);
-  sc.play=b*(.18+.3*hi+.2*ton+(clus&&hi>.3?.22:0))*(1-.3*night)+S.yip*.5;
+  const pg=S.growl>.3&&A.n>=3&&A.gap<.5&&A.max<1.5;sc.annoyed=b*(.1+.42*rough+.38*(1-hi)*(rep>.2?1:.45)+(A.len>.35&&rough>.35&&hi<.4?.15:0))+S.growl*(pg?.6:(A.max>1||b<.2?2.1:1.1));
+  sc.play=b*(.18+.3*hi+.2*ton+(clus&&hi>.3?.22:0))*(1-.3*night)+S.yip*.5+(pg?S.growl*1.3:0);
   sc.lonely=S.howl*1.6+S.whimper*1.2+b*(.06+.28*ton*hi*(clus?.3:1)+(n>=2&&A.gap>=1?.15:0));
   sc.hungry=b*(.04+.1*mealF)+S.whimper*.35*mealF;sc.happy=b*(.08+.16*hi*ton);sc.sleepy=.25*night*S.whimper+(loud<.02?.1:0)*b;
   if(S.howl>.4||(S.whimper>.4&&b<.3))clear=1;
-  if(S.growl>.35){if(b<.3)clear=1;why.push(b>.3?'으르렁 섞인 짖음(몸이 굳었으면 경고, 엉덩이 들면 놀이)':'으르렁(경고)')}
+  if(S.growl>.35&&pg){why.push('짧게 끊어 으르렁(놀이 으르렁)')}else if(S.growl>.35){if(b<.3)clear=1;why.push(b>.3?'으르렁 섞인 짖음(몸이 굳었으면 경고, 엉덩이 들면 놀이)':'으르렁(경고)')}
   else if(S.howl>.3)why.push('하울링(부름·외로움)');else if(S.whimper>.35&&b<.4)why.push('낑낑(불안·부탁)');
   else if(b>.3){if(hi<.3&&rough>.35)wt.push(['낮고 거친 짖음(경계)','annoyed']);else if(hi>.45&&clus)wt.push(['높고 몰아서 짖음(놀이·흥분)','play happy']);else if(n>=2&&A.gap>=1)wt.push(['띄엄띄엄 짖음(심심·외로움)','lonely'])}
   if(S.growl<.35&&b>.3&&rough>.35&&hi<.45)hint.push('지켜')}
