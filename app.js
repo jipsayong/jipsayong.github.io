@@ -137,17 +137,30 @@ function decide(frames){
  if(sounds.length)why.unshift(sounds.slice(0,3).join('·')+(events>1?' '+events+'번':''));if(f&&S.purr<.3)why.push(f>700?'높은 소리':f<400?'낮은 소리':'보통 높이');
  const sos=(S.hiss>.5||S.growl>.5||(S.whimper>.5&&dur>3)||(pet==='cat'&&S.meow+S.caterwaul>.6&&rough>.6&&long))?1:0;
  const hit=hint.length&&st==='annoyed'?stList(st).find(([,t])=>hint.some(k=>t.includes(k))):null;
- return {st,p,base:p,sounds,why,conf:p[st],feat,sos,sos0:sos,clear,...(hit?{pic:hit[0],line:hit[1]}:{})}}
+ const fear=hint.includes('지켜')||S.hiss>.35||(S.growl>.35&&!/놀이 으르렁/.test(why.join(' ')));return {st,p,base:p,sounds,why,conf:p[st],feat,sos,sos0:sos,clear,fear,...(hit?{pic:hit[0],line:hit[1]}:{})}}
 function countEvents(a){let n=0,on=false;for(const v of a){if(!on&&v>.3){n++;on=true}else if(on&&v<.15)on=false}return n}
 function featOf(S,hz,loud,ev,dur,A){return [S.meow,S.purr,S.hiss,S.caterwaul,S.bark,S.yip,S.howl,S.growl,S.whimper,S.birdvoc,S.chirp,S.squawk,Math.min(1,hz/1500),Math.min(1,loud*10),Math.min(1,ev/5),Math.min(1,dur/10),...(A?[Math.min(1,A.f0/1200),Math.min(1,A.len/2),Math.max(-.5,Math.min(.5,A.slope)),A.ton*.6]:[])]}
 function knn(f,ex){ex=ex.filter(e=>e.f.length<=f.length);if(ex.length<3)return null;const d=ex.map(e=>({st:e.st,d:Math.hypot(...e.f.map((v,i)=>f[i]-v))*Math.sqrt(f.length/e.f.length)})).sort((a,b)=>a.d-b.d).slice(0,5);
  const o={};for(const k of STATES)o[k]=0;let w=0;for(const e of d){const ww=1/(e.d+.05);o[e.st]+=ww;w+=ww}for(const k of STATES)o[k]/=w;return o}
 
+
+/* ---------- 큰 기분 → 세부 상태 (확실할 때만 세부까지) ---------- */
+const SB_BODY=/가려|에취|켁|더워|추워|벅벅|발 핥|발이 신경|몸이|응가|스트레스팍|물 마|목마르|화장실|토할/;
+const FEARW=/무서|하악|캬악|지켜|누구|긴장|화나|화났|경계|싫어/;
+function isFear(r){return r.fear!=null?!!r.fear:/하악|경계|무서/.test((r.why||[]).join(' '))}
+function soundPics(r){const L=stList(r.st);let a=L.filter(([,t])=>!SB_BODY.test(t));
+ if(r.st==='annoyed'){const fe=isFear(r),f=a.filter(([,t])=>fe?FEARW.test(t):!FEARW.test(t));if(f.length)a=f}
+ else if(r.st==='lonely'){const f=a.filter(([,t])=>!FEARW.test(t)&&!/좋아/.test(t));if(f.length)a=f}
+ return a.length?a:L}
+function bigMood(r){const p=r.p||{},g={good:(p.happy||0)+(p.play||0)+(p.sleepy||0),want:p.hungry||0,bad:p.annoyed||0,sad:p.lonely||0};
+ const fear=isFear(r),k=Object.keys(g).reduce((a,b)=>g[b]>g[a]?b:a,'good');
+ const L={good:['기분 좋아요','😊'],want:['원하는 게 있어요','🙏'],bad:fear?['무서워요·경계해요','😨']:['불편해요','😣'],sad:['외롭고 쓸쓸해요','🥺']}[k];
+ return {k,label:L[0],emo:L[1],conf:g[k]}}
 /* ---------- 결과 ---------- */
 function showResult(r){const box=$('result');box.hidden=false;
- if(r.pic==null){const L=stList(r.st),key=r.st+'|'+(r.feat||[]).map(v=>Math.round(v*4)).join(','),k=[...key].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7);const [i,t]=L[k%L.length];r.pic=i;r.line=t}
+ if(r.pic==null){const L=soundPics(r),key=r.st+'|'+(r.feat||[]).map(v=>Math.round(v*4)).join(','),k=[...key].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7);const [i,t]=L[k%L.length];r.pic=i;r.line=t}
  $('who').textContent=nick()+'의 마음';$('resChar').innerHTML=PIC(pet,r.pic);$('bubble').textContent=r.line;
- const [m,s]=MOOD[r.st];$('chips').innerHTML=r.st==='unknown'?'':`<span>기분 <b>${m}</b></span><span>상태 <b>${s}</b></span>${second(r)?`<span>또는 <b>${NAME[second(r)]}</b></span>`:''}<span>확실도 <b>${sure(r,LS.get('learn_'+PID(),[]).length)}</b></span>`;drawCues(r);
+ const [m,s]=MOOD[r.st];const bm=bigMood(r),nL=LS.get('learn_'+PID(),[]).length,detail=r.conf>=.45||nL>=10||r.clear;$('chips').innerHTML=r.st==='unknown'?'':`<span>큰 기분 <b>${bm.emo} ${bm.label}</b></span>${detail?`<span>기분 <b>${m}</b></span><span>상태 <b>${s}</b></span>`:`<span>세부 <b>아직 확실치 않아요</b></span>`}${second(r)?`<span>또는 <b>${NAME[second(r)]}</b></span>`:''}<span>확실도 <b>${sure(r,LS.get('learn_'+PID(),[]).length)}</b></span>`;drawCues(r);
  $('why').textContent=r.why.join(' · ');$('sos').hidden=!r.sos;$('teach').hidden=r.st==='unknown';$('teachPick').hidden=true;
  say('다시 들려주기 🎤');try{window.BGM&&BGM.result(r.st)}catch(e){}document.body.classList.add('hasres');box.classList.remove('pop');void box.offsetWidth;box.classList.add('pop');showTips(r.st);
  setTimeout(()=>box.scrollIntoView({behavior:'smooth',block:'center'}),60)}
